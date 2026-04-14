@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Harian Samuella</title>
+    
+    <!-- Google Fonts: Playfair Display for elegant headings, Poppins for clean body text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons for beautiful modern icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- SweetAlert2 for elegant popups -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        heading: ['"Playfair Display"', 'serif'],
+                        body: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        roseGold: '#B76E79',
+                        roseLight: '#E0BFB8',
+                        darkBg: '#0f172a',
+                        glassBg: 'rgba(255, 255, 255, 0.05)',
+                        glassBorder: 'rgba(255, 255, 255, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            /* Elegant dark gradient background */
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31162b 100%);
+            background-attachment: fixed;
+            color: #f8fafc;
+        }
+
+        /* Glassmorphism utility */
+        .glass-card {
+            background: var(--tw-colors-glassBg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--tw-colors-glassBorder);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.02);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(183, 110, 121, 0.5); /* Rose gold semi transparent */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(183, 110, 121, 0.8);
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .task-item {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+
+        .checkbox-custom:checked + div {
+            background-color: #B76E79;
+            border-color: #B76E79;
+        }
+        
+        .checkbox-custom:checked + div i {
+            opacity: 1;
+        }
+        
+        .task-done {
+            text-decoration: line-through;
+            color: #94a3b8;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="font-body min-h-screen flex flex-col antialiased selection:bg-roseGold selection:text-white">
+
+    <div class="max-w-3xl w-full mx-auto p-4 md:p-8 flex-grow flex flex-col gap-6">
+        
+        <!-- Header Section -->
+        <header class="glass-card rounded-3xl p-8 text-center relative overflow-hidden mt-4">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-roseGold to-transparent opacity-50"></div>
+            <h1 class="font-heading text-4xl md:text-5xl font-bold mb-2 tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-roseLight to-roseGold">
+                Halo, Samuella! ✨
+            </h1>
+            <p class="text-slate-300 font-light text-lg tracking-wider" id="current-date">Memuat tanggal...</p>
+            
+            <div class="mt-6 flex justify-center gap-4 text-sm font-medium">
+                <div class="px-4 py-2 rounded-full bg-white/5 border border-white/10 flex items-center gap-2">
+                    <i class="ph ph-check-circle text-roseGold text-lg"></i>
+                    <span id="completed-count">0 Selesai</span>
+                </div>
+                <div class="px-4 py-2 rounded-full bg-white/5 border border-white/10 flex items-center gap-2">
+                    <i class="ph ph-list-dashes text-roseGold text-lg"></i>
+                    <span id="total-count">0 Total Tugas</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Add Task Section -->
+        <section class="glass-card rounded-3xl p-6 md:p-8">
+            <h2 class="font-heading text-2xl font-semibold mb-6 flex items-center gap-2">
+                <i class="ph ph-plus-circle text-roseGold"></i> Tambah Jadwal Baru
+            </h2>
+            <form id="task-form" class="flex flex-col gap-4">
+                <div class="flex flex-col md:flex-row gap-4">
+                    <!-- Task Input -->
+                    <div class="flex-grow">
+                        <label class="block text-xs text-slate-400 mb-1 ml-1 uppercase tracking-wider">Nama Kegiatan</label>
+                        <input type="text" id="task-input" required placeholder="Contoh: Baca buku, Skincare, Nongkrong..." 
+                            class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-roseGold focus:ring-1 focus:ring-roseGold transition-all">
+                    </div>
+                    
+                    <!-- Time Input -->
+                    <div class="w-full md:w-32">
+                        <label class="block text-xs text-slate-400 mb-1 ml-1 uppercase tracking-wider">Waktu</label>
+                        <input type="time" id="time-input" required 
+                            class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-roseGold focus:ring-1 focus:ring-roseGold transition-all">
+                    </div>
+
+                    <!-- Category Select -->
+                    <div class="w-full md:w-48">
+                        <label class="block text-xs text-slate-400 mb-1 ml-1 uppercase tracking-wider">Kategori</label>
+                        <select id="category-input" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-roseGold focus:ring-1 focus:ring-roseGold transition-all appearance-none cursor-pointer">
+                            <option value="Rutinitas">🔄 Rutinitas</option>
+                            <option value="Hobi">🎨 Hobi</option>
+                            <option value="Momen Spesial">✨ Momen Spesial</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="mt-2 w-full md:w-auto self-end bg-gradient-to-r from-roseGold to-[#9a5b65] text-white font-medium px-8 py-3 rounded-xl hover:shadow-[0_0_20px_rgba(183,110,121,0.4)] transition-all duration-300 transform hover:-translate-y-1 flex items-center justify-center gap-2">
+                    <i class="ph ph-paper-plane-right text-lg"></i> Simpan Kegiatan
+                </button>
+            </form>
+        </section>
+
+        <!-- Filters -->
+        <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide" id="filters">
+            <button class="filter-btn active px-5 py-2 rounded-full bg-roseGold text-white text-sm font-medium transition-all" data-filter="all">Semua</button>
+            <button class="filter-btn px-5 py-2 rounded-full bg-white/5 text-slate-300 hover:bg-white/10 text-sm font-medium transition-all" data-filter="Rutinitas">Rutinitas</button>
+            <button class="filter-btn px-5 py-2 rounded-full bg-white/5 text-slate-300 hover:bg-white/10 text-sm font-medium transition-all" data-filter="Hobi">Hobi</button>
+            <button class="filter-btn px-5 py-2 rounded-full bg-white/5 text-slate-300 hover:bg-white/10 text-sm font-medium transition-all" data-filter="Momen Spesial">Momen Spesial</button>
+        </div>
+
+        <!-- Task List Section -->
+        <section class="glass-card rounded-3xl p-2 md:p-4 mb-8">
+            <ul id="task-list" class="flex flex-col gap-2">
+                <!-- Tasks will be generated here -->
+            </ul>
+            
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-12 text-center">
+                <i class="ph ph-coffee text-6xl text-roseGold mb-4 opacity-70"></i>
+                <h3 class="font-heading text-xl text-roseLight mb-1">Belum ada jadwal</h3>
+                <p class="text-slate-400 text-sm">Tambahkan kegiatan untuk hari ini agar lebih produktif!</p>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-6 text-center text-slate-500 text-sm border-t border-white/5">
+        <p>Dibuat dengan <i class="ph-fill ph-heart text-roseGold"></i> untuk Samuella</p>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- State Management ---
+            let tasks = JSON.parse(localStorage.getItem('samuella_tasks')) || [];
+            let currentFilter = 'all';
+
+            // --- DOM Elements ---
+            const taskForm = document.getElementById('task-form');
+            const taskInput = document.getElementById('task-input');
+            const timeInput = document.getElementById('time-input');
+            const categoryInput = document.getElementById('category-input');
+            const taskList = document.getElementById('task-list');
+            const emptyState = document.getElementById('empty-state');
+            const completedCountEl = document.getElementById('completed-count');
+            const totalCountEl = document.getElementById('total-count');
+            const filterBtns = document.querySelectorAll('.filter-btn');
+
+            // --- Initialize ---
+            updateDate();
+            renderTasks();
+            setInterval(updateDate, 60000); // Update time every minute
+
+            // --- Set Default Time to Now ---
+            const now = new Date();
+            timeInput.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            // --- Date Formatter ---
+            function updateDate() {
+                const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                const today = new Date().toLocaleDateString('id-ID', dateOptions);
+                document.getElementById('current-date').innerText = today;
+            }
+
+            // --- Save to Local Storage ---
+            function saveTasks() {
+                localStorage.setItem('samuella_tasks', JSON.stringify(tasks));
+                updateStats();
+            }
+
+            // --- Get Category Badge Colors ---
+            function getCategoryStyles(category) {
+                switch(category) {
+                    case 'Rutinitas': return 'bg-blue-500/20 text-blue-300 border-blue-500/30';
+                    case 'Hobi': return 'bg-purple-500/20 text-purple-300 border-purple-500/30';
+                    case 'Momen Spesial': return 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30';
+                    default: return 'bg-slate-500/20 text-slate-300 border-slate-500/30';
+                }
+            }
+
+            // --- Render Tasks ---
+            function renderTasks() {
+                taskList.innerHTML = '';
+                
+                // Sort tasks by time
+                const sortedTasks = [...tasks].sort((a, b) => a.time.localeCompare(b.time));
+                
+                // Filter tasks
+                const filteredTasks = sortedTasks.filter(task => {
+                    if (currentFilter === 'all') return true;
+                    return task.category === currentFilter;
+                });
+
+                if (filteredTasks.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    emptyState.classList.add('flex');
+                } else {
+                    emptyState.classList.add('hidden');
+                    emptyState.classList.remove('flex');
+
+                    filteredTasks.forEach((task, index) => {
+                        const li = document.createElement('li');
+                        li.className = `task-item bg-slate-800/40 hover:bg-slate-800/60 transition-colors border border-slate-700/50 rounded-2xl p-4 flex items-center gap-4 group`;
+                        li.style.animationDelay = `${index * 0.05}s`; // Staggered animation
+                        
+                        li.innerHTML = `
+                            <label class="relative flex items-center cursor-pointer">
+                                <input type="checkbox" class="checkbox-custom sr-only" ${task.completed ? 'checked' : ''} onchange="toggleTask('${task.id}')">
+                                <div class="w-6 h-6 rounded border-2 border-slate-500 flex items-center justify-center transition-all bg-slate-900/50 group-hover:border-roseGold">
+                                    <i class="ph-bold ph-check text-white opacity-0 transition-opacity text-xs"></i>
+                                </div>
+                            </label>
+                            
+                            <div class="flex-grow min-w-0">
+                                <h3 class="text-lg font-medium text-white truncate transition-all ${task.completed ? 'task-done' : ''}">${task.text}</h3>
+                                <div class="flex items-center gap-3 mt-1 text-xs">
+                                    <span class="flex items-center gap-1 text-slate-400">
+                                        <i class="ph ph-clock"></i> ${task.time}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-md border ${getCategoryStyles(task.category)} flex items-center gap-1">
+                                        ${task.category}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <button onclick="deleteTask('${task.id}')" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:text-red-400 hover:bg-red-400/10 transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 shrink-0">
+                                <i class="ph ph-trash text-xl"></i>
+                            </button>
+                        `;
+                        taskList.appendChild(li);
+                    });
+                }
+                updateStats();
+            }
+
+            // --- Add New Task ---
+            taskForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const newTask = {
+                    id: Date.now().toString(),
+                    text: taskInput.value.trim(),
+                    time: timeInput.value,
+                    category: categoryInput.value,
+                    completed: false
+                };
+
+                if(newTask.text !== '') {
+                    tasks.push(newTask);
+                    saveTasks();
+                    renderTasks();
+                    
+                    // Reset input
+                    taskInput.value = '';
+                    taskInput.focus();
+
+                    // Optional: SweetAlert for premium feel
+                    const Toast = Swal.mixin({
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 2000,
+                        timerProgressBar: true,
+                        background: '#1e293b',
+                        color: '#fff',
+                        iconColor: '#B76E79'
+                    });
+                    Toast.fire({
+                        icon: 'success',
+                        title: 'Jadwal berhasil ditambahkan!'
+                    });
+                }
+            });
+
+            // --- Toggle Task Completion ---
+            window.toggleTask = function(id) {
+                const task = tasks.find(t => t.id === id);
+                if (task) {
+                    task.completed = !task.completed;
+                    saveTasks();
+                    renderTasks();
+                    
+                    // Play a soft sound or animation if checked (Optional visual enhancement)
+                    if(task.completed) {
+                         const Toast = Swal.mixin({
+                            toast: true,
+                            position: 'bottom',
+                            showConfirmButton: false,
+                            timer: 1500,
+                            background: '#1e293b',
+                            color: '#fff',
+                        });
+                        Toast.fire({
+                            icon: 'success',
+                            title: 'Kerja bagus, Samuella!'
+                        });
+                    }
+                }
+            };
+
+            // --- Delete Task ---
+            window.deleteTask = function(id) {
+                Swal.fire({
+                    title: 'Hapus jadwal ini?',
+                    text: "Jadwal yang dihapus tidak bisa dikembalikan ya.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#B76E79',
+                    cancelButtonColor: '#475569',
+                    confirmButtonText: 'Ya, hapus!',
+                    cancelButtonText: 'Batal',
+                    background: '#1e293b',
+                    color: '#fff'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        tasks = tasks.filter(t => t.id !== id);
+                        saveTasks();
+                        renderTasks();
+                    }
+                });
+            };
+
+            // --- Update Statistics ---
+            function updateStats() {
+                const total = tasks.length;
+                const completed = tasks.filter(t => t.completed).length;
+                
+                totalCountEl.innerText = `${total} Total Kegiatan`;
+                completedCountEl.innerText = `${completed} Selesai`;
+            }
+
+            // --- Filter Logic ---
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Remove active styles from all
+                    filterBtns.forEach(b => {
+                        b.classList.remove('bg-roseGold', 'text-white');
+                        b.classList.add('bg-white/5', 'text-slate-300');
+                    });
+                    
+                    // Add active style to clicked
+                    btn.classList.remove('bg-white/5', 'text-slate-300');
+                    btn.classList.add('bg-roseGold', 'text-white');
+                    
+                    currentFilter = btn.getAttribute('data-filter');
+                    renderTasks();
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
